@@ -2,6 +2,7 @@
 
 #include <string.h>
 #include <smbios.h>
+#include <commonlib/helpers.h>
 #include <console/console.h>
 #include <arch/cpu.h>
 #include <cpu/x86/name.h>
@@ -21,10 +22,55 @@ static int smbios_cpu_vendor(u8 *start)
 	}
 }
 
+/*
+ * Intel family 6 processors before the Pentium M have no brand string:
+ * name them from the brand index (Coppermine and later) or the model.
+ */
+static const char *intel_p6_name(void)
+{
+	static const char *const brands[] = {
+		[1] = "Intel(R) Celeron(R) processor",
+		[2] = "Intel(R) Pentium(R) III processor",
+		[3] = "Intel(R) Pentium(R) III Xeon(TM) processor",
+		[4] = "Intel(R) Pentium(R) III processor",
+		[6] = "Mobile Intel(R) Pentium(R) III processor-M",
+		[7] = "Mobile Intel(R) Celeron(R) processor",
+	};
+	struct cpuid_result res = cpuid(0);
+	unsigned int brand;
+
+	if (res.ebx != 0x756e6547)	/* "Genu" */
+		return NULL;
+	res = cpuid(1);
+	if (((res.eax >> 8) & 0xf) != 6)
+		return NULL;
+	brand = res.ebx & 0xff;
+	if (brand == 3 && (res.eax & 0xfff) == 0x6b1)
+		brand = 1;	/* Celeron (Tualatin) */
+	if (brand < ARRAY_SIZE(brands) && brands[brand])
+		return brands[brand];
+	switch ((res.eax >> 4) & 0xf) {
+	case 1:
+		return "Intel(R) Pentium(R) Pro processor";
+	case 3:
+	case 5:
+		return "Intel(R) Pentium(R) II processor";
+	case 6:
+		return "Intel(R) Celeron(R) processor";
+	case 7:
+	case 8:
+	case 0xa:
+	case 0xb:
+		return "Intel(R) Pentium(R) III processor";
+	}
+	return NULL;
+}
+
 static int smbios_processor_name(u8 *start)
 {
 	u32 tmp[13];
-	const char *str = "Unknown Processor Name";
+	const char *p6 = cpu_have_cpuid() ? intel_p6_name() : NULL;
+	const char *str = p6 ? p6 : "Unknown Processor Name";
 	if (cpu_have_cpuid()) {
 		int i;
 		struct cpuid_result res;
