@@ -74,6 +74,90 @@ static size_t Write(unused void *u, const void *buf, size_t size)
 static struct ISeqInStream is = { Read };
 static struct ISeqOutStream os = { Write };
 
+#ifdef CBFSTOOL_LIBLZMA
+#include <lzma.h>
+
+/*
+ * xz's liblzma finds shorter LZMA streams than the LZMA SDK encoder above.
+ * Try the literal and position settings and match lengths the firmware
+ * decoders accept (lc + lp <= 3: the fixed scratchpad of coreboot's
+ * decoder), check each stream with the SDK decoder and keep the smallest.
+ * Same format as the SDK path: 5 property bytes, 64-bit size, LZMA data,
+ * no end marker. Returns the new length, or cur_len when nothing is
+ * smaller than the cur_len bytes already in out.
+ */
+static size_t liblzma_compress(const char *in, size_t in_len, char *out,
+			       size_t cur_len)
+{
+	static const uint32_t nice_lens[] = { 64, 128, 273 };
+	const size_t hdr = LZMA_PROPS_SIZE + 8;
+	uint32_t dict = 4096;
+	size_t best = cur_len;
+	uint8_t *buf, *check;
+	unsigned int lc, pb, i;
+
+	if (cur_len <= hdr)
+		return cur_len;
+	buf = malloc(cur_len);
+	check = malloc(in_len);
+	if (!buf || !check)
+		goto out;
+	while (dict < in_len && dict < (1U << 30))
+		dict <<= 1;
+
+	for (lc = 0; lc <= 3; lc++)
+	for (pb = 0; pb <= 2; pb++)
+	for (i = 0; i < ARRAY_SIZE(nice_lens); i++) {
+		lzma_options_lzma opt;
+		size_t pos = hdr;
+
+		if (lzma_lzma_preset(&opt, 9 | LZMA_PRESET_EXTREME))
+			goto out;
+		opt.dict_size = dict;
+		opt.lc = lc;
+		opt.lp = 0;
+		opt.pb = pb;
+		opt.nice_len = nice_lens[i];
+		opt.mf = LZMA_MF_BT4;
+		opt.mode = LZMA_MODE_NORMAL;
+		opt.depth = 0;
+		/* Known size, no end marker */
+		opt.ext_flags = 0;
+		opt.ext_size_low = in_len;
+		opt.ext_size_high = (uint64_t)in_len >> 32;
+		const lzma_filter filters[] = {
+			{ .id = LZMA_FILTER_LZMA1EXT, .options = &opt },
+			{ .id = LZMA_VLI_UNKNOWN, .options = NULL },
+		};
+		if (lzma_raw_buffer_encode(filters, NULL, (const uint8_t *)in,
+					   in_len, buf, &pos, best - 1) != LZMA_OK)
+			continue;
+
+		buf[0] = (pb * 5 + opt.lp) * 9 + lc;
+		buf[1] = dict;
+		buf[2] = dict >> 8;
+		buf[3] = dict >> 16;
+		buf[4] = dict >> 24;
+		put_64(buf + LZMA_PROPS_SIZE, in_len);
+
+		size_t dst_len = in_len, src_len = pos - hdr;
+		enum ELzmaStatus status;
+		if (LzmaDecode(check, &dst_len, buf + hdr, &src_len, buf,
+			       LZMA_PROPS_SIZE, LZMA_FINISH_END, &status,
+			       &LZMAalloc) != SZ_OK || dst_len != in_len ||
+		    memcmp(check, in, in_len))
+			continue;
+
+		memcpy(out, buf, pos);
+		best = pos;
+	}
+out:
+	free(buf);
+	free(check);
+	return best;
+}
+#endif
+
 /**
  * Compress a buffer with lzma
  * Don't copy the result back if it is too large.
@@ -147,6 +231,10 @@ int do_lzma_compress(char *in, int in_len, char *out, int *out_len)
 		ERROR("LZMA: LzmaEnc_Encode failed %d.\n", res);
 		return -1;
 	}
+
+#ifdef CBFSTOOL_LIBLZMA
+	outstream.pos = liblzma_compress(in, in_len, out, outstream.pos);
+#endif
 
 	*out_len = outstream.pos;
 	return 0;
