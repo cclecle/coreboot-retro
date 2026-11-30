@@ -208,6 +208,9 @@ bool dev_path_hotplug(const struct device *);
 /* Option ROM helper functions */
 void run_bios(struct device *dev, unsigned long addr);
 
+/* Onboard VGA as primary display; default CONFIG(ONBOARD_VGA_IS_PRIMARY). */
+bool mainboard_onboard_vga_is_primary(void);
+
 /* Helper functions */
 DEVTREE_CONST struct device *find_dev_path(
 		const struct bus *parent,

@@ -180,6 +180,15 @@ static void read_resources(struct bus *bus)
 	       dev_path(bus->dev), __func__, bus->secondary, bus->link_num);
 }
 
+/*
+ * Onboard (devicetree) VGA as the primary display. A board can choose at
+ * boot, e.g. from a CMOS option.
+ */
+__weak bool mainboard_onboard_vga_is_primary(void)
+{
+	return CONFIG(ONBOARD_VGA_IS_PRIMARY);
+}
+
 struct device *vga_pri = NULL;
 static void set_vga_bridge_bits(void)
 {
@@ -220,12 +229,14 @@ static void set_vga_bridge_bits(void)
 	if (!vga)
 		vga = vga_onboard;
 
-	if (CONFIG(ONBOARD_VGA_IS_PRIMARY) && vga_onboard)
+	const bool onboard_primary = mainboard_onboard_vga_is_primary();
+
+	if (onboard_primary && vga_onboard)
 		vga = vga_onboard;
 
 	/* If we prefer plugin VGA over chipset VGA, the chipset might
 	   want to know. */
-	if (!CONFIG(ONBOARD_VGA_IS_PRIMARY) && (vga != vga_onboard) &&
+	if (!onboard_primary && (vga != vga_onboard) &&
 		vga_onboard && vga_onboard->ops && vga_onboard->ops->vga_disable) {
 		printk(BIOS_DEBUG, "Use plugin graphics over integrated.\n");
 		vga_onboard->ops->vga_disable(vga_onboard);
