@@ -77,6 +77,8 @@ extern struct device_operations default_pci_ops_bus;
 void pci_dev_read_resources(struct device *dev);
 void pci_bus_read_resources(struct device *dev);
 void pci_dev_set_resources(struct device *dev);
+/* Latency timer pci_dev_set_resources() programs; default 0x40, board override. */
+u8 pci_latency_timer(void);
 void pci_dev_enable_resources(struct device *dev);
 void pci_bus_enable_resources(struct device *dev);
 void pci_bus_reset(struct bus *bus);

@@ -710,11 +710,17 @@ static void pci_set_resource(struct device *dev, struct resource *resource)
 	report_resource_stored(dev, resource, "");
 }
 
+__weak u8 pci_latency_timer(void)
+{
+	return 0x40;
+}
+
 void pci_dev_set_resources(struct device *dev)
 {
 	struct resource *res;
 	struct bus *bus;
 	u8 line;
+	const u8 latency = pci_latency_timer();
 
 	for (res = dev->resource_list; res; res = res->next)
 		pci_set_resource(dev, res);
@@ -725,11 +731,11 @@ void pci_dev_set_resources(struct device *dev)
 	}
 
 	/* Set a default latency timer. */
-	pci_write_config8(dev, PCI_LATENCY_TIMER, 0x40);
+	pci_write_config8(dev, PCI_LATENCY_TIMER, latency);
 
 	/* Set a default secondary latency timer. */
 	if ((dev->hdr_type & 0x7f) == PCI_HEADER_TYPE_BRIDGE)
-		pci_write_config8(dev, PCI_SEC_LATENCY_TIMER, 0x40);
+		pci_write_config8(dev, PCI_SEC_LATENCY_TIMER, latency);
 
 	/* Zero the IRQ settings. */
 	line = pci_read_config8(dev, PCI_INTERRUPT_PIN);
