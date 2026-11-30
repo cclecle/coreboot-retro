@@ -1,0 +1,10 @@
+CONFIG_VENDOR_IBM=y
+CONFIG_BOARD_IBM_PC300_6275=y
+CONFIG_USE_OPTION_TABLE=y
+CONFIG_PAYLOAD_SEABIOS=y
+CONFIG_SEABIOS_STABLE=y
+# Microcode: the 18 updates shipped by IBM in BIOS package PDJT31A
+# (Pentium II/III and Celeron steppings 0630-0686, platform bit 0 for the
+# Slot 1 parts). Intel's public set lacks several of them, e.g. 0673.
+CONFIG_CPU_MICROCODE_CBFS_EXTERNAL_BINS=y
+CONFIG_CPU_UCODE_BINARIES="src/mainboard/ibm/PC300_6275/microcode-ibm-pdjt31a.bin"

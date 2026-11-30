@@ -1,0 +1,63 @@
+## SPDX-License-Identifier: GPL-2.0-only
+
+if BOARD_IBM_PC300_6275
+
+config BOARD_SPECIFIC_OPTIONS
+	def_bool y
+	select CPU_INTEL_SLOT_1
+	select NORTHBRIDGE_INTEL_I440BX
+	select SOUTHBRIDGE_INTEL_I82371EB
+	select SUPERIO_SMSC_SMSCSUPERIO
+	select HAVE_PIRQ_TABLE
+	select GENERATE_PIRQ_TABLE
+	select HAVE_OPTION_TABLE
+	select HAVE_CMOS_DEFAULT
+	select CMOS_OPTION_FAILSAFE if USE_OPTION_TABLE
+	select BOARD_ROMSIZE_KB_256
+	select HAVE_ACPI_TABLES
+	select SMBIOS_LEGACY_ENTRY_POINT
+
+config MAINBOARD_DIR
+	default "ibm/PC300_6275"
+
+config MAINBOARD_PART_NUMBER
+	default "6275"
+
+config MAINBOARD_SMBIOS_PRODUCT_NAME
+	default "PC 300GL Type 6275"
+
+# No CardBus slot: no PC Card support claimed in SMBIOS.
+config CARDBUS_PLUGIN_SUPPORT
+	default n
+
+config MAX_CPUS
+	int
+	default 1
+
+# Entries in the IBM BIOS $PIR table, reproduced in irq_tables.c.
+config IRQ_SLOT_COUNT
+	int
+	default 9
+
+# Same I/O layout as the IBM BIOS (measured on a 6285).
+config SOUTHBRIDGE_INTEL_I82371EB_PMBASE
+	hex
+	default 0xfd00
+
+config SOUTHBRIDGE_INTEL_I82371EB_SMBUS_BASE
+	hex
+	default 0xfe00
+
+config PAYLOAD_CONFIGFILE
+	string
+	default "\$(top)/src/mainboard/\$(MAINBOARDDIR)/config_seabios" if PAYLOAD_SEABIOS
+
+config SEABIOS_BOOTORDER_FILE
+	string
+	default "\$(top)/src/mainboard/\$(MAINBOARDDIR)/bootorder" if PAYLOAD_SEABIOS
+
+config SEABIOS_PS2_TIMEOUT
+	int
+	default 5000
+
+endif
