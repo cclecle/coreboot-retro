@@ -161,6 +161,16 @@ static struct ext_sig_table *ucode_get_ext_sig_table(const struct microcode *uco
 	return ext_tbl;
 }
 
+/*
+ * Processor flags match: a common platform bit, or none on either side.
+ * Family 6 models before 5 have no platform ID (pf 0 here), and their
+ * updates carry processor flags 0.
+ */
+static bool pf_match(u32 cpu_pf, u32 ucode_pf)
+{
+	return (cpu_pf & ucode_pf) || (!cpu_pf && !ucode_pf);
+}
+
 static const void *find_cbfs_microcode(void)
 {
 	const struct microcode *ucode_updates;
@@ -211,7 +221,7 @@ static const void *find_cbfs_microcode(void)
 			break;
 		}
 
-		if ((ucode_updates->sig == sig) && (ucode_updates->pf & pf))
+		if ((ucode_updates->sig == sig) && pf_match(pf, ucode_updates->pf))
 			return ucode_updates;
 
 
@@ -223,7 +233,7 @@ static const void *find_cbfs_microcode(void)
 			struct ext_sig_entry *entry = (struct ext_sig_entry *)(ext_tbl + 1);
 
 			for (i = 0; i < ext_tbl->ext_sig_cnt; i++, entry++) {
-				if ((sig == entry->sig) && (pf & entry->pf)) {
+				if ((sig == entry->sig) && pf_match(pf, entry->pf)) {
 					return ucode_updates;
 				}
 			}

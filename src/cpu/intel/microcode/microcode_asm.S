@@ -76,19 +76,6 @@ update_bsp_microcode:
 	 * Current installed microcode revision -> %edx
 	 */
 
-	/* Processor flags
-	 * rdmsr 0x17
-	 * pf = 1 << ((msr.hi >> 18) & 7) */
-	movl	$IA32_PLATFORM_ID, %ecx
-	rdmsr
-	shr	$18, %edx
-	andl	$7, %edx
-	movl	$1, %eax
-	/* needs to be %cl for shl */
-	movl	%edx, %ecx
-	shl	%cl, %eax
-	movl	%eax, %ebp
-
 	/* Fetch the current microcode revision*/
 	xorl	%eax, %eax
 	xorl	%edx, %edx
@@ -100,6 +87,28 @@ update_bsp_microcode:
 	/* Processor family+model signature=cpuid_eax(1) */
 	movl	%eax, %ebx
 
+	/* Processor flags
+	 * rdmsr 0x17
+	 * pf = 1 << ((msr.hi >> 18) & 7)
+	 * Family 6 models before 5 have no platform ID: pf = 0, as in
+	 * the C loader. */
+	xorl	%ebp, %ebp
+	andl	$0xf0ff0, %eax
+	cmpl	$0x600, %eax
+	jb	2f
+	cmpl	$0x650, %eax
+	jb	3f
+2:
+	movl	$IA32_PLATFORM_ID, %ecx
+	rdmsr
+	shr	$18, %edx
+	andl	$7, %edx
+	movl	$1, %eax
+	/* needs to be %cl for shl */
+	movl	%edx, %ecx
+	shl	%cl, %eax
+	movl	%eax, %ebp
+3:
 	movl	$IA32_BIOS_SIGN_ID, %ecx
 	rdmsr
 
@@ -112,9 +121,13 @@ check_microcode_entry:
 	cmpl	PROCESSOR_SIG_OFFSET(%esi), %ebx
 	jne	next_entry
 
-	/* Processor flags */
-	test	PROCESSOR_FLAG(%esi), %ebp
-	jz	next_entry
+	/* Processor flags: a common bit, or 0 on both sides */
+	movl	PROCESSOR_FLAG(%esi), %eax
+	test	%eax, %ebp
+	jnz	4f
+	orl	%ebp, %eax
+	jnz	next_entry
+4:
 
 	/* Check if revision is higher than current */
 	cmpl	UPDATE_VER_OFFSET(%esi), %edx
