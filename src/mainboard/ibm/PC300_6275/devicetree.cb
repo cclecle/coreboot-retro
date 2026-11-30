@@ -1,0 +1,87 @@
+## SPDX-License-Identifier: GPL-2.0-only
+
+# Register values follow the IBM BIOS state measured on a 300GL 6285
+# (PIIX4 XBCS 0x0033, GENCFG 0xf07d0045, PIRQ 09/0a/0b/05, GPO 0x65ffbfff).
+
+chip northbridge/intel/i440bx		# Northbridge
+  device cpu_cluster 0 on end		# APIC cluster
+  device domain 0 on			# PCI domain
+    device pci 0.0 on end		# Host bridge
+    device pci 1.0 on			# PCI/AGP bridge (mainboard.c: onboard_vga)
+      device pci 1.0 on ops onboard_s3_ops end	# Onboard S3 Trio3D (01:01.0)
+    end
+    chip southbridge/intel/i82371eb	# Southbridge
+      device pci 2.0 on			# ISA bridge
+	# GENCFG: the multiplexed pins are GPOs (instead of the signal named)
+	register "pnp_decode_enable" = "1"
+	register "serirq_enable" = "1"
+	register "serirq_continuous" = "1"	# continuous: IRQ1+IRQ12 proven (IBM uses quiet)
+	register "gpo17_enable" = "1"	# not CPU_STP#
+	register "gpo18_enable" = "1"	# not PCI_STP#
+	register "gpo19_enable" = "1"	# not ZZ
+	register "gpo20_enable" = "1"	# not SUS_STAT1#
+	register "gpo21_enable" = "1"	# not SUS_STAT2#
+	register "gpo22_enable" = "1"	# not XDIR#/XOE#
+	register "gpo24_enable" = "1"	# not RTCCS#
+	register "gpo25_enable" = "1"	# not RTCALE
+	register "gpo26_enable" = "1"	# not KBCCS#
+
+	# XBCS: RTCCS/KBCCS left enabled (reset default, as IBM)
+	register "mousefunction_enable" = "1"
+	register "coproc_error_enable" = "1"
+
+	# PCI interrupt routing (pirq[a-d]_routing): set at boot by devices.c
+	# (route_pci_irqs: only the lines in use, kept off the ISA IRQs)
+
+	# ISA/DMA reach main memory up to 16 MB, 512-640K forwarded;
+	# delayed transactions + passive release (PCI and USB). As IBM.
+	# The CMOS options memory_hole (TOM at 15 MB), delayed_transaction,
+	# passive_release and usb_passive_release change these; the values
+	# here apply when the CMOS options are not valid.
+	register "top_of_memory" = "0xf2"
+	register "dlc" = "0x07"
+
+	register "gpo" = "0x65ffbfff"
+
+	chip superio/smsc/smscsuperio	# SMSC FDC37C67x, config port 0x370
+		device pnp 370.0 on		# Floppy
+			io 0x60 = 0x3f0
+			irq 0x70 = 6
+			drq 0x74 = 2
+		end
+		device pnp 370.3 on		# Parallel port
+			io 0x60 = 0x378
+			irq 0x70 = 7
+			drq 0x74 = 3
+		end
+		device pnp 370.4 on		# COM1
+			io 0x60 = 0x3f8
+			irq 0x70 = 4
+		end
+		device pnp 370.5 on		# COM2
+			io 0x60 = 0x2f8
+			irq 0x70 = 3
+		end
+		device pnp 370.7 on		# Keyboard
+			io 0x60 = 0x60
+			io 0x62 = 0x64
+			irq 0x70 = 1
+			irq 0x72 = 12
+		end
+		device pnp 370.8 off end	# Aux I/O (not activated by IBM)
+	end # smscsuperio
+      end
+      device pci 2.1 on	end		# IDE
+      device pci 2.2 on end		# USB
+      device pci 2.3 on end		# ACPI
+      register "ide0_enable" = "true"
+      register "ide1_enable" = "true"
+      register "ide_legacy_enable" = "true"
+      # Drive transfer modes (PIO/DMA/UDMA) are programmed by SeaBIOS from
+      # what each drive reports, so UDMA stays off here.
+      register "ide_bm_base" = "0xfff0"	# Same as IBM
+      register "thrm_polarity" = "1"
+      register "lid_polarity" = "1"
+    end
+  end
+end

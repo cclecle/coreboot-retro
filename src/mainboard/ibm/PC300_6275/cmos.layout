@@ -1,0 +1,243 @@
+## SPDX-License-Identifier: GPL-2.0-only
+
+entries
+
+0	120	r	0	reserved_memory
+
+# RTC_BOOT_BYTE (coreboot hardcoded)
+# boot_option/reboot_counter stay in byte 48 (RTC_BOOT_BYTE, written by
+# coreboot itself) outside the checksum; all other options are checksummed
+# (bytes 4Ah-79h, checksum at 7Ah/7Bh).
+# reboot_counter: starts that did not reach the SeaBIOS boot menu prompt
+# (CMOS_OPTION_FAILSAFE, SeaBIOS clears it)
+384	1	e	3	boot_option
+388	4	h	0	reboot_counter
+
+# coreboot config options: console
+600	4	e	4	debug_level
+
+# coreboot config options: mainboard (mainboard.c)
+608	1	e	1	nmi
+# 0x32 (bits 400-407): AT century byte, kept by SeaBIOS
+616	2	e	5	onboard_vga
+
+# Value 0 of every option below is the behaviour without the option, so
+# CMOS bytes still holding zeros from an older layout change nothing.
+
+# coreboot config options: northbridge (82443BX), applied by raminit
+# SDRAMC (76h) bits 2, 1, 0 and 3 take these values as they are.
+624	1	e	6	cas_latency
+625	1	e	6	ras_to_cas
+626	1	e	6	ras_precharge
+627	1	e	7	leadoff_timing
+# PGPOL (78h) bits 3:0, DRAM Idle Timer, as it is
+628	4	e	8	sdram_idle_timer
+# DRAMC (57h) bits 2:0, DRAM Refresh Rate; 0 = from the DIMMs' SPD
+632	3	e	9	refresh_rate
+# FDHC (68h) bits 7:6, 15-16 MB hole (PIIX4 TOM then at 15 MB)
+635	1	e	10	memory_hole
+
+# coreboot config options: PCI / chipset (0 = on)
+# PIIX4 DLC (82h) bits 0, 1, 2; 82443BX NBXCFG (50h) bit 3
+640	1	e	11	delayed_transaction
+641	1	e	11	passive_release
+642	1	e	11	usb_passive_release
+643	1	e	11	uswc_write_post
+# Latency timer (0Dh; bridges also 1Bh) of every PCI device; values in
+# rising order from 0 = 64 (nvramtool sorts by value, the setup wraps)
+644	3	e	12	pci_latency_timer
+
+# SeaBIOS boot order by device class (src/boot.c). Each entry has its own
+# enumeration, rotated so that value 0 is today's order: Floppy, CD, HDD,
+# Network. Classes not named boot only from the ESC boot menu.
+648	4	e	13	boot1
+652	4	e	14	boot2
+656	4	e	15	boot3
+660	4	e	16	boot4
+
+# Onboard devices (coreboot devices.c programs the Super I/O and the
+# PIIX4; SeaBIOS reads floppy, ps2_mouse, usb_legacy and the IDE
+# drive entries). No field crosses a byte boundary.
+664	3	e	17	serial_a
+667	3	e	18	serial_b
+670	2	e	19	parallel
+672	3	e	20	parallel_mode
+675	2	e	21	parallel_irq
+677	2	e	22	parallel_dma
+679	1	e	23	floppy
+680	1	e	23	ps2_mouse
+682	1	e	23	usb_legacy
+683	1	e	23	ide_primary
+684	1	e	23	ide_secondary
+# SeaBIOS keyboard: NumLock at boot
+685	1	e	25	numlock
+# CPU: Pentium II/III cartridge L2 cache enable (BBL_CR_CTL3)
+687	1	e	23	l2_cache
+# IDE drives (SeaBIOS): drive on/off for the BIOS, transfer mode set up
+688	1	e	23	ide_pri_master
+689	1	e	23	ide_pri_slave
+690	1	e	23	ide_sec_master
+691	1	e	23	ide_sec_slave
+692	2	e	28	typematic_delay
+# SeaBIOS: network card option ROM: Auto runs it only when boot1..boot4
+# name Network
+694	2	e	29	network_rom
+696	2	e	24	ide_pri_master_mode
+698	2	e	24	ide_pri_slave_mode
+700	2	e	24	ide_sec_master_mode
+702	2	e	24	ide_sec_slave_mode
+704	3	e	26	boot_menu_wait
+707	3	e	27	typematic_rate
+
+enumerations
+
+1	0	Disable
+1	1	Enable
+
+3	0	Fallback
+3	1	Normal
+
+4	0	Emergency
+4	1	Alert
+4	2	Critical
+4	3	Error
+4	4	Warning
+4	5	Notice
+4	6	Info
+4	7	Debug
+4	8	Spew
+5	0	Auto
+5	1	Enable
+5	2	Disable
+5	3	Primary
+
+6	0	3
+6	1	2
+
+7	0	4
+7	1	3
+
+8	0	0
+8	1	2
+8	2	4
+8	3	8
+8	4	10
+8	5	12
+8	6	16
+8	7	32
+8	8	Infinite
+
+9	0	Auto
+9	1	15.6us
+9	2	31.2us
+9	3	62.4us
+9	4	124.8us
+9	5	249.6us
+
+10	0	Disable
+10	1	15-16MB
+
+11	0	On
+11	1	Off
+
+12	0	64
+12	1	96
+12	2	128
+12	3	160
+12	4	192
+12	5	224
+12	6	248
+12	7	32
+
+13	0	Floppy
+13	1	CD
+13	2	HDD
+13	3	Network
+13	4	Off
+
+14	0	CD
+14	1	HDD
+14	2	Network
+14	3	Off
+14	4	Floppy
+
+15	0	HDD
+15	1	Network
+15	2	Off
+15	3	Floppy
+15	4	CD
+
+16	0	Network
+16	1	Off
+16	2	Floppy
+16	3	CD
+16	4	HDD
+
+17	0	3F8/IRQ4
+17	1	2F8/IRQ3
+17	2	3E8/IRQ4
+17	3	2E8/IRQ3
+17	4	Off
+
+18	0	2F8/IRQ3
+18	1	3F8/IRQ4
+18	2	3E8/IRQ4
+18	3	2E8/IRQ3
+18	4	Off
+
+19	0	378
+19	1	278
+19	2	3BC
+19	3	Off
+
+20	0	ECP
+20	1	ECP+EPP
+20	2	EPP
+20	3	Bidir
+20	4	SPP
+
+21	0	7
+21	1	5
+21	2	None
+
+22	0	3
+22	1	1
+22	2	None
+
+23	0	Enable
+23	1	Disable
+
+24	0	Auto
+24	1	PIO
+24	2	MWDMA
+
+25	0	Off
+25	1	On
+
+26	0	6s
+26	1	1s
+26	2	2s
+26	3	3s
+26	4	5s
+26	5	10s
+
+27	0	10.9cps
+27	1	30cps
+27	2	24cps
+27	3	20cps
+27	4	15cps
+27	5	12cps
+27	6	8cps
+27	7	6cps
+
+28	0	500ms
+28	1	250ms
+28	2	750ms
+28	3	1000ms
+29	0	Auto
+29	1	Enable
+29	2	Disable
+
+checksums
+
+checksum 592 975 976
