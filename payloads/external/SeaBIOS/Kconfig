@@ -41,6 +41,13 @@ config SEABIOS_REVISION_ID
 	help
 	   The commit's SHA-1 or branch name of the revision to use.
 
+config SEABIOS_REPOSITORY
+	string "SeaBIOS git repository"
+	default "https://review.coreboot.org/seabios.git"
+	help
+	  The git repository SeaBIOS is fetched from. With SEABIOS_REVISION,
+	  a board can build a SeaBIOS fork.
+
 config SEABIOS_PS2_TIMEOUT
 	prompt "PS/2 keyboard controller initialization timeout (milliseconds)"
 	default 0
