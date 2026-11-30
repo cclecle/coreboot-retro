@@ -179,6 +179,12 @@ void cmos_check_update_date(void);
 int cmos_error(void);
 int cmos_lb_cks_valid(void);
 
+#if CONFIG(CMOS_OPTION_FAILSAFE)
+void cmos_option_failsafe(void);
+#else
+static inline void cmos_option_failsafe(void) {}
+#endif
+
 int cmos_checksum_valid(int range_start, int range_end, int cks_loc);
 void cmos_set_checksum(int range_start, int range_end, int cks_loc);
 

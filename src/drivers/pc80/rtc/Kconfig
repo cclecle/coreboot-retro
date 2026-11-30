@@ -10,6 +10,27 @@ config USE_PC_CMOS_ALTCENTURY
 	help
 	  May be useful for legacy OSes that assume its presence.
 
+config CMOS_OPTION_FAILSAFE
+	bool
+	depends on DRIVERS_MC146818 && USE_OPTION_TABLE
+	depends on !BOOTBLOCK_NORMAL && !STATIC_OPTION_TABLE
+	help
+	  Count the starts that do not reach the payload in the reboot
+	  counter of RTC_BOOT_BYTE (unused without BOOTBLOCK_NORMAL). The
+	  chipset calls cmos_option_failsafe() early in romstage; after
+	  MAX_REBOOT_CNT such starts in a row, that boot ignores the CMOS
+	  options and the next one loads cmos.default.
+
+config CMOS_OPTION_FAILSAFE_PAYLOAD
+	bool
+	depends on CMOS_OPTION_FAILSAFE
+	help
+	  A start counts as successful later, in the payload: coreboot does
+	  not clear the reboot counter before the payload (only on ACPI S3
+	  resume); the payload clears the option table entry reboot_counter
+	  (SeaBIOS: when its boot menu prompt shows, so a video BIOS, keyboard
+	  or payload failure counts too).
+
 config PC_CMOS_BASE_PORT_BANK0
 	hex
 	default 0x70

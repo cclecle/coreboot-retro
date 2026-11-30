@@ -264,9 +264,18 @@ void set_boot_successful(void)
 		 */
 		byte &= ~RTC_BOOT_NORMAL;
 	} else {
-		/* If we are in normal mode set the boot count to 0 */
-		if (byte & RTC_BOOT_NORMAL)
+		/*
+		 * If we are in normal mode set the boot count to 0;
+		 * CMOS_OPTION_FAILSAFE counts in fallback mode too, and with
+		 * CMOS_OPTION_FAILSAFE_PAYLOAD the payload clears it (here only
+		 * on S3 resume, which does not run the payload).
+		 */
+		if (CONFIG(CMOS_OPTION_FAILSAFE_PAYLOAD)) {
+			if (acpi_is_wakeup_s3())
+				byte &= 0x0f;
+		} else if ((byte & RTC_BOOT_NORMAL) || CONFIG(CMOS_OPTION_FAILSAFE)) {
 			byte &= 0x0f;
+		}
 	}
 
 	outb(byte, RTC_PORT_BANK0(1));
