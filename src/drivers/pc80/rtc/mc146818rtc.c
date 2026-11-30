@@ -264,8 +264,11 @@ void set_boot_successful(void)
 		 */
 		byte &= ~RTC_BOOT_NORMAL;
 	} else {
-		/* If we are in normal mode set the boot count to 0 */
-		if (byte & RTC_BOOT_NORMAL)
+		/*
+		 * If we are in normal mode set the boot count to 0;
+		 * CMOS_OPTION_FAILSAFE counts in fallback mode too.
+		 */
+		if ((byte & RTC_BOOT_NORMAL) || CONFIG(CMOS_OPTION_FAILSAFE))
 			byte &= 0x0f;
 	}
 

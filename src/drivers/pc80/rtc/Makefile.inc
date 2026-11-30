@@ -10,6 +10,8 @@ smm-$(CONFIG_DRIVERS_MC146818)	+= mc146818rtc.c
 all-$(CONFIG_USE_OPTION_TABLE)	+= option.c
 smm-$(CONFIG_USE_OPTION_TABLE)	+= option.c
 
+romstage-$(CONFIG_CMOS_OPTION_FAILSAFE)	+= option_failsafe.c
+
 all-$(CONFIG_CMOS_POST)		+= post.c
 
 ifeq ($(CONFIG_USE_OPTION_TABLE),y)
