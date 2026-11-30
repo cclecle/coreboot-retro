@@ -64,7 +64,21 @@ static void i440bx_domain_read_resources(struct device *dev)
 		/* Report the memory regions. */
 		idx = 10;
 		ram_range(dev, idx++, 0, 0xa0000);
-		ram_from_to(dev, idx++, 0xc0000, tolmk * KiB);
+
+		/*
+		 * FDHC (68h) 15-16 MB hole, set by raminit: host cycles there
+		 * go to PCI/ISA and the DRAM behind it is not remapped
+		 * (datasheet 3.3.19), so it is no RAM.
+		 */
+		if ((pci_read_config8(mc_dev, FDHC) & 0xc0) == 0x80 &&
+		    tolmk > 15 * KiB) {
+			printk(BIOS_DEBUG, "Memory hole at 15-16 MB\n");
+			ram_from_to(dev, idx++, 0xc0000, 15 * MiB);
+			if (tolmk > 16 * KiB)
+				ram_from_to(dev, idx++, 16 * MiB, tolmk * KiB);
+		} else {
+			ram_from_to(dev, idx++, 0xc0000, tolmk * KiB);
+		}
 	}
 }
 

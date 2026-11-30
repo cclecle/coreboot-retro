@@ -127,9 +127,38 @@ static void ide_init_i82371ab_eb_mb(struct device *dev)
 	ide_init_udma33(dev);
 }
 
+/**
+ * Read the IDE function's resources.
+ *
+ * If 'ide_bm_base' is set, the Bus Master IDE I/O block (BAR4, 16 bytes) is
+ * placed there as a fixed resource, so the allocator keeps every other
+ * device out of it. Fixed resources are not written by pci_dev_set_resources,
+ * so the BAR is programmed here.
+ */
+static void ide_read_resources(struct device *dev)
+{
+	struct southbridge_intel_i82371eb_config *conf = dev->chip_info;
+	struct resource *res;
+
+	pci_dev_read_resources(dev);
+
+	if (!conf || !conf->ide_bm_base)
+		return;
+
+	res = probe_resource(dev, PCI_BASE_ADDRESS_4);
+	if (!res) {
+		printk(BIOS_ERR, "IDE: no bus master BAR, ide_bm_base ignored\n");
+		return;
+	}
+	res->base = conf->ide_bm_base & ~0xf;
+	res->flags |= IORESOURCE_FIXED | IORESOURCE_ASSIGNED;
+	pci_write_config32(dev, PCI_BASE_ADDRESS_4,
+			   res->base | PCI_BASE_ADDRESS_SPACE_IO);
+}
+
 /* Intel 82371FB/SB */
 static const struct device_operations ide_ops_fb_sb = {
-	.read_resources		= pci_dev_read_resources,
+	.read_resources		= ide_read_resources,
 	.set_resources		= pci_dev_set_resources,
 	.enable_resources	= pci_dev_enable_resources,
 	.init			= ide_init_i82371fb_sb,
@@ -138,7 +167,7 @@ static const struct device_operations ide_ops_fb_sb = {
 
 /* Intel 82371AB/EB/MB */
 static const struct device_operations ide_ops_ab_eb_mb = {
-	.read_resources		= pci_dev_read_resources,
+	.read_resources		= ide_read_resources,
 	.set_resources		= pci_dev_set_resources,
 	.enable_resources	= pci_dev_enable_resources,
 	.init			= ide_init_i82371ab_eb_mb,

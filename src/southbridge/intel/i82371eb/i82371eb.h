@@ -21,17 +21,43 @@ void i82371eb_early_init(void);
 #define ONOFF(cond,reg,bits) ((cond) ? ((reg) | (bits)) : ((reg) & ~(bits)))
 
 #define XBCS		0x4e	/* X-Bus chip select register */
+#define   WRITE_PROTECT_ENABLE	(1 << 2)  /* Write Protect Enable */
+#define   MOUSEFUNC_ENABLE	(1 << 4)  /* IRQ12/M mouse function */
+#define   COPROC_ERROR_ENABLE	(1 << 5)  /* FERR# -> IRQ13 */
+#define   LOWER_BIOS_ENABLE	(1 << 6)  /* Lower BIOS Enable */
+#define   EXT_BIOS_ENABLE	(1 << 7)  /* Extended BIOS Enable */
+#define   EXT_BIOS_ENABLE_1MB	(1 << 9)  /* 1-Meg Extended BIOS Enable */
 #define GENCFG		0xb0	/* General configuration register */
-#define REQAGNTA	(1<<8)	/* Select REQA/GNTA or GPI2/GPO9 functionality */
-#define	GPI7SERIRQ	(1<<16) /* Select GPI7 input or Serial IRQ function*/
-#define   GPO2223	(1<<28) /* GPO22/23 */
-#define   GPO24     (1<<29) /* RTCCS/GPO24 */
-#define   GPO25     (1<<30) /* RTCALE/GPO25 */
-#define   GPO26     (1<<31) /* KBCCS/GPO26 */
+#define   ISA			(1 << 0)  /* Select ISA */
+#define   PNP_DECODE		(1 << 6)  /* PnP address positive decode */
+#define   REQAGNTA		(1 << 8)  /* REQA/GNTA or GPI2/GPO9 */
+#define   GPI7SERIRQ		(1 << 16) /* SERIRQ or GPI7 */
+#define   GPO17			(1 << 18) /* GPO17 or CPU_STP# */
+#define   GPO18			(1 << 19) /* GPO18 or PCI_STP# */
+#define   GPO19			(1 << 20) /* GPO19 or ZZ */
+#define   GPO20			(1 << 21) /* GPO20 or SUS_STAT1# */
+#define   GPO21			(1 << 22) /* GPO21 or SUS_STAT2# */
+#define   GPO2223		(1 << 28) /* GPO22/23 or XDIR#/XOE# */
+#define   GPO24			(1 << 29) /* GPO24 or RTCCS# */
+#define   GPO25			(1 << 30) /* GPO25 or RTCALE */
+#define   GPO26			(1 << 31) /* GPO26 or KBCCS# */
 #define RTCCFG		0xcb	/* Real time clock configuration register */
-#define   RTC_POS_DECODE (1<<5)
-#define   UPPER_RAM_EN	(1<<2)
-#define   RTC_ENABLE	(1<<0)
+#define   RTC_POS_DECODE	(1 << 5)
+#define   UPPER_RAM_EN		(1 << 2)
+#define   RTC_ENABLE		(1 << 0)
+
+#define PIRQRC_A	0x60	/* PIRQ[A-D] route control */
+#define PIRQRC_B	0x61
+#define PIRQRC_C	0x62
+#define PIRQRC_D	0x63
+#define SERIRQC		0x64	/* Serial IRQ control */
+#define   SERIRQ_ENABLE		(1 << 7)
+#define   SERIRQ_CONTINUOUS	(1 << 6)
+#define TOM		0x69	/* Top of memory (ISA/DMA forwarding) */
+#define DLC		0x82	/* Deterministic latency control */
+#define   DLC_DELAYED_TRANSACTION	(1 << 0)
+#define   DLC_PASSIVE_RELEASE		(1 << 1)
+#define   DLC_USB_PASSIVE_RELEASE	(1 << 2)
 
 /* IDE */
 #define IDETIM_PRI	0x40	/* IDE timing register, primary channel */
@@ -41,7 +67,7 @@ void i82371eb_early_init(void);
 
 /* SMBus */
 #define SMBBA		0x90	/* SMBus base address */
-#define   SMBUS_IO_BASE	0x0f00
+#define   SMBUS_IO_BASE	CONFIG_SOUTHBRIDGE_INTEL_I82371EB_SMBUS_BASE
 #define SMBHSTCFG	0xd2	/* SMBus host configuration */
 
 /* Power management (ACPI) I/O ports, offset from PM_IO_BASE below */
@@ -92,7 +118,7 @@ void i82371eb_early_init(void);
 
 /* Power management (ACPI) PCI registers */
 #define PMBA		0x40	/* Power management base address */
-#define   DEFAULT_PMBASE	0xe400
+#define   DEFAULT_PMBASE	CONFIG_SOUTHBRIDGE_INTEL_I82371EB_PMBASE
 #define   PM_IO_BASE DEFAULT_PMBASE
 #define DEVRESA		0x5c	/* Device resource A */
 #define DEVRESB		0x60	/* Device resource B */
@@ -108,10 +134,6 @@ void i82371eb_early_init(void);
 #define   PMIOSE	(1 << 0) /* PM I/O Space Enable */
 
 /* Bit definitions */
-#define EXT_BIOS_ENABLE_1MB	(1 << 9)  /* 1-Meg Extended BIOS Enable */
-#define EXT_BIOS_ENABLE		(1 << 7)  /* Extended BIOS Enable */
-#define LOWER_BIOS_ENABLE	(1 << 6)  /* Lower BIOS Enable */
-#define WRITE_PROTECT_ENABLE	(1 << 2)  /* Write Protect Enable */
 #define SMB_HST_EN		(1 << 0)  /* Host Interface Enable */
 #define IDE_DECODE_ENABLE	(1 << 15) /* IDE Decode Enable */
 #define DTE0			(1 << 3)  /* DMA Timing Enable Only, drive 0 */
@@ -120,6 +142,5 @@ void i82371eb_early_init(void);
 #define PSDE1			(1 << 1)  /* Primary Drive 1 UDMA/33 */
 #define SSDE0			(1 << 2)  /* Secondary Drive 0 UDMA/33 */
 #define SSDE1			(1 << 3)  /* Secondary Drive 1 UDMA/33 */
-#define ISA			(1 << 0)  /* Select ISA */
 
 #endif /* SOUTHBRIDGE_INTEL_I82371EB_I82371EB_H */

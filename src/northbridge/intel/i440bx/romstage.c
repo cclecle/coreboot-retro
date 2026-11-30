@@ -2,11 +2,15 @@
 
 #include <arch/romstage.h>
 #include <cbmem.h>
+#include <pc80/mc146818rtc.h>
 #include <southbridge/intel/i82371eb/i82371eb.h>
 #include <northbridge/intel/i440bx/raminit.h>
 
 void mainboard_romstage_entry(void)
 {
+	/* Before raminit reads the CMOS options (CMOS_OPTION_FAILSAFE). */
+	cmos_option_failsafe();
+
 	i82371eb_early_init();
 
 	sdram_initialize(0);

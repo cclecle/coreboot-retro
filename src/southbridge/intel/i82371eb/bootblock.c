@@ -2,9 +2,11 @@
 
 #include <stdint.h>
 #include <arch/bootblock.h>
+#include <arch/io.h>
 #include <device/pci_ops.h>
 #include <device/pci_ids.h>
 #include <device/pci_type.h>
+#include <halt.h>
 #include "i82371eb.h"
 
 #define PCI_ID(VENDOR_ID, DEVICE_ID) \
@@ -19,6 +21,35 @@ static pci_devfn_t pci_locate_device(unsigned int pci_id, pci_devfn_t dev)
 			return dev;
 	}
 	return PCI_DEV_INVALID;
+}
+
+/*
+ * A CPU-only reset (the keyboard controller reset operating systems use to
+ * restart, or a jump to the reset vector) leaves the chipset and the PCI
+ * cards as the operating system left them: a network card put in D3 by its
+ * driver returns FFFFh for its boot ROM (no PXE) and hangs iPXE. Turn it into
+ * a full reset through the PIIX4 reset control register, as PC BIOSes do.
+ * The host bridge's PAM0 register (0x59 on the 430/440 chipsets used with
+ * the PIIX4) is 0 after a hardware reset and set later by the firmware
+ * (i440bx raminit), so a non-zero value here means only the CPU was reset.
+ */
+#define HOST_BRIDGE_PAM0	0x59
+#define PIIX4_RST_CNT		0xcf9
+#define   RST_CNT_SYS_RST	(1 << 1)	/* hard reset, PCIRST# */
+#define   RST_CNT_RST_CPU	(1 << 2)	/* 0->1 starts the reset */
+
+static void full_reset_after_cpu_reset(void)
+{
+	if (!pci_read_config8(PCI_DEV(0, 0, 0), HOST_BRIDGE_PAM0))
+		return;
+	/*
+	 * Never loop: should the reset below not reach the host bridge, the
+	 * next pass finds PAM0 clear and boots on.
+	 */
+	pci_write_config8(PCI_DEV(0, 0, 0), HOST_BRIDGE_PAM0, 0);
+	outb(RST_CNT_SYS_RST, PIIX4_RST_CNT);
+	outb(RST_CNT_SYS_RST | RST_CNT_RST_CPU, PIIX4_RST_CNT);
+	halt();
 }
 
 /* TODO: Does not need to happen before console init. */
@@ -40,6 +71,8 @@ void bootblock_early_southbridge_init(void)
 	 */
 	const pci_devfn_t dev = pci_locate_device(PCI_ID(PCI_VID_INTEL,
 				       PCI_DID_INTEL_82371AB_ISA), 0);
+
+	full_reset_after_cpu_reset();
 
 	/* Enable access to the whole ROM, disable ROM write access. */
 	reg16 = pci_read_config16(dev, XBCS);

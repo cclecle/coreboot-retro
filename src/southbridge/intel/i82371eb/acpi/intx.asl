@@ -3,8 +3,13 @@ Name(IRQB, ResourceTemplate(){
 	IRQ(Level,ActiveLow,Shared){}
 })
 
+/* IRQs offered to the PCI interrupt links; a board can define its own list. */
+#ifndef PCI_INTX_IRQS
+#define PCI_INTX_IRQS 3, 4, 5, 6, 7, 10, 11, 12, 14, 15
+#endif
+
 Name(IRQP, ResourceTemplate(){
-	IRQ(Level,ActiveLow,Shared){3, 4, 5, 6, 7, 10, 11, 12, 14, 15}
+	IRQ(Level,ActiveLow,Shared){PCI_INTX_IRQS}
 })
 
 /* adapted from ma78gm/dsdt.asl */
