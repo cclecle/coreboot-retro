@@ -775,6 +775,20 @@ void pci_dev_enable_resources(struct device *dev)
 	command = pci_read_config16(dev, PCI_COMMAND);
 	command |= dev->command;
 
+	/*
+	 * Only the primary VGA decodes. set_vga_bridge_bits() turned the
+	 * others off before the allocator, which sets the decode bits of every
+	 * device with resources. A second VGA that decodes is taken by the
+	 * payload (SeaBIOS runs the first VGA that decodes) and its video BIOS
+	 * then programs the legacy VGA registers of the primary.
+	 */
+	if (!CONFIG(MULTIPLE_VGA_ADAPTERS) &&
+	    (dev->class >> 8) == PCI_CLASS_DISPLAY_VGA) {
+		extern struct device *vga_pri; /* device.c */
+		if (dev != vga_pri)
+			command &= ~(PCI_COMMAND_MEMORY | PCI_COMMAND_IO);
+	}
+
 	/* v3 has
 	 * command |= (PCI_COMMAND_PARITY + PCI_COMMAND_SERR);	// Error check.
 	 */
