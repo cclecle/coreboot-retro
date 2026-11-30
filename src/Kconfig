@@ -944,6 +944,16 @@ config SMBIOS_PROVIDED_BY_MOBO
 
 if GENERATE_SMBIOS_TABLES
 
+config SMBIOS_LEGACY_ENTRY_POINT
+	bool
+	default n
+	help
+	  Write only an SMBIOS 2.x entry point ("_SM_", version 2.8 with its
+	  BCD revision), no SMBIOS 3.0 entry point ("_SM3_"). For boards of
+	  the SMBIOS 2.x era: their operating systems and tools (Windows 9x,
+	  AIDA64 under Windows 98) expect a 2.x entry point, as the original
+	  BIOS had.
+
 config BIOS_VENDOR
 	prompt "SMBIOS BIOS Vendor name"
 	string

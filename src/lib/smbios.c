@@ -1255,8 +1255,15 @@ unsigned long smbios_write_tables(unsigned long current)
 	memset(se, 0, sizeof(*se));
 	memcpy(se->anchor, "_SM_", 4);
 	se->length = sizeof(*se);
-	se->major_version = 3;
-	se->minor_version = 0;
+	if (CONFIG(SMBIOS_LEGACY_ENTRY_POINT)) {
+		/* SMBIOS 2.8: the structures are 2.x compatible (each has its length) */
+		se->major_version = 2;
+		se->minor_version = 8;
+		se->smbios_bcd_revision = 0x28;
+	} else {
+		se->major_version = 3;
+		se->minor_version = 0;
+	}
 	se->max_struct_size = max_struct_size;
 	se->struct_count = handle;
 	memcpy(se->intermediate_anchor_string, "_DMI_", 5);
@@ -1269,6 +1276,8 @@ unsigned long smbios_write_tables(unsigned long current)
 
 	/* Install SMBIOS 3.0 entry point */
 	memset(se3, 0, sizeof(*se3));
+	if (CONFIG(SMBIOS_LEGACY_ENTRY_POINT))
+		return current;
 	memcpy(se3->anchor, "_SM3_", 5);
 	se3->length = sizeof(*se3);
 	se3->major_version = 3;
