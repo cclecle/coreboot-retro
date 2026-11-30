@@ -878,6 +878,13 @@ config VGA_BIOS_ID
 	  header and also needs to match the value returned by map_oprom_vendev
 	  or map_oprom_vendev_rev if the remapping feature is used.
 
+config VGA_BIOS_LZMA
+	bool "Store the VGA BIOS LZMA-compressed for SeaBIOS"
+	depends on VGA_BIOS && PAYLOAD_SEABIOS
+	help
+	  Add the VGA BIOS as pciVVVV,DDDD.rom.lzma, compressed. SeaBIOS
+	  decompresses and runs it; coreboot itself does not run it.
+
 	  Under GNU/Linux you can run `lspci -nn` to list the IDs of your PCI devices.
 
 config VGA_BIOS_SECOND

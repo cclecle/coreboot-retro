@@ -29,9 +29,17 @@ $(OPTION_TABLE_H): $(NVRAMTOOL) $(CMOS_LAYOUT_FILE)
 endif # CONFIG_HAVE_OPTION_TABLE
 
 stripped_vgabios_id = $(call strip_quotes,$(CONFIG_VGA_BIOS_ID))
+ifeq ($(CONFIG_VGA_BIOS_LZMA),y)
+# SeaBIOS decompresses and runs pciVVVV,DDDD.rom.lzma.
+cbfs-files-y += pci$(stripped_vgabios_id).rom.lzma
+pci$(stripped_vgabios_id).rom.lzma-file := $(call strip_quotes,$(CONFIG_VGA_BIOS_FILE))
+pci$(stripped_vgabios_id).rom.lzma-type := raw
+pci$(stripped_vgabios_id).rom.lzma-compression := LZMA
+else
 cbfs-files-$(CONFIG_VGA_BIOS) += pci$(stripped_vgabios_id).rom
 pci$(stripped_vgabios_id).rom-file := $(call strip_quotes,$(CONFIG_VGA_BIOS_FILE))
 pci$(stripped_vgabios_id).rom-type := optionrom
+endif
 
 stripped_second_vbios_id = $(call strip_quotes,$(CONFIG_VGA_BIOS_SECOND_ID))
 cbfs-files-$(CONFIG_VGA_BIOS_SECOND) += pci$(stripped_second_vbios_id).rom
