@@ -32,3 +32,6 @@ CONFIG_CPU_UCODE_BINARIES="src/mainboard/ibm/PC300_6275/microcode-p6.bin"
 # Boot summary (SeaBIOS BOOT_SUMMARY): room made by leaving out the boot
 # timestamps (cbmem -t); the logs stay.
 # CONFIG_COLLECT_TIMESTAMPS is not set
+# Early key check log (F3 at power-on, romstage): room made by leaving
+# out the bootblock's own log (four lines); romstage and later log.
+# CONFIG_BOOTBLOCK_CONSOLE is not set

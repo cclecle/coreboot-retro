@@ -8,7 +8,8 @@
 
 void mainboard_romstage_entry(void)
 {
-	/* Before raminit reads the CMOS options (CMOS_OPTION_FAILSAFE). */
+	/* Before raminit reads the CMOS options. */
+	cmos_option_defaults_key();
 	cmos_option_failsafe();
 
 	i82371eb_early_init();

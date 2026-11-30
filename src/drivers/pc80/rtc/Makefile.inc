@@ -11,6 +11,7 @@ all-$(CONFIG_USE_OPTION_TABLE)	+= option.c
 smm-$(CONFIG_USE_OPTION_TABLE)	+= option.c
 
 romstage-$(CONFIG_CMOS_OPTION_FAILSAFE)	+= option_failsafe.c
+romstage-$(CONFIG_CMOS_OPTION_DEFAULTS_KEY)	+= option_defaults_key.c
 
 all-$(CONFIG_CMOS_POST)		+= post.c
 

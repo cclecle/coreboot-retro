@@ -32,6 +32,19 @@ static void sio_ibm_setup(void)
 	sio_write_ld(3, 0xf0, 0x3a);	/* Parallel port mode, as IBM */
 	sio_write_ld(5, 0xf1, 0x02);	/* UART2 options, as IBM */
 	sio_write_ld(5, 0xf2, 0x03);
+	if (CONFIG(CMOS_OPTION_DEFAULTS_KEY)) {
+		/*
+		 * Keyboard controller on for the F3 check in romstage, with
+		 * the values the devicetree sets later (I/O 60h/64h).
+		 */
+		sio_write_ld(7, 0x60, 0x00);	/* Data port 0060h */
+		sio_write(0x61, 0x60);
+		sio_write(0x62, 0x00);		/* Command/status port 0064h */
+		sio_write(0x63, 0x64);
+		sio_write(0x70, 1);		/* IRQ 1 */
+		sio_write(0x72, 12);		/* IRQ 12 (mouse) */
+		sio_write(0x30, 1);		/* Activate */
+	}
 	outb(0xaa, SIO_PORT);		/* Exit configuration mode */
 }
 

@@ -4,11 +4,13 @@
 #define PC80_KEYBOARD_H
 
 #include <stdint.h>
+#include <types.h>
 
 #define NO_AUX_DEVICE		0
 #define PROBE_AUX_DEVICE	1
 
 uint8_t pc_keyboard_init(uint8_t probe_aux);
 void set_kbc_ps2_mode(void);
+bool ps2_early_key_held(u8 set1, u8 set2);
 
 #endif /* PC80_KEYBOARD_H */

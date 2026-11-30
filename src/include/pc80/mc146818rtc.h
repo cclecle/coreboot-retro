@@ -185,6 +185,12 @@ void cmos_option_failsafe(void);
 static inline void cmos_option_failsafe(void) {}
 #endif
 
+#if CONFIG(CMOS_OPTION_DEFAULTS_KEY)
+void cmos_option_defaults_key(void);
+#else
+static inline void cmos_option_defaults_key(void) {}
+#endif
+
 int cmos_checksum_valid(int range_start, int range_end, int cks_loc);
 void cmos_set_checksum(int range_start, int range_end, int cks_loc);
 

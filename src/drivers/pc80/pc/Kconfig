@@ -18,6 +18,24 @@ config DRIVERS_PS2_KEYBOARD
 	  this option, then you can say N here to speed up boot time.
 	  Otherwise say Y.
 
+config PS2_EARLY_KEY
+	bool
+	help
+	  Romstage helper ps2_early_key_held(): is a given key held down on
+	  the PS/2 keyboard at power-on? Resets the keyboard through the 8042
+	  and polls it, before memory init.
+
+config PS2_EARLY_KEY_WINDOW_MS
+	int "Longest wait for the keyboard's self-test reply (ms)"
+	default 2500
+	depends on PS2_EARLY_KEY
+	help
+	  The reset command is repeated every 500 ms until the keyboard
+	  acknowledges it, and its self-test (BAT) reply is awaited up to this
+	  time; without a keyboard the start is that much longer. After the
+	  reply a held key's make code is awaited 300 ms, its typematic
+	  repeat 750 ms more.
+
 endif
 
 config PS2K_EISAID

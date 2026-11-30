@@ -31,6 +31,16 @@ config CMOS_OPTION_FAILSAFE_PAYLOAD
 	  (SeaBIOS: when its boot menu prompt shows, so a video BIOS, keyboard
 	  or payload failure counts too).
 
+config CMOS_OPTION_DEFAULTS_KEY
+	bool
+	depends on DRIVERS_MC146818 && USE_OPTION_TABLE && !STATIC_OPTION_TABLE
+	select PS2_EARLY_KEY
+	help
+	  F3 held on the PS/2 keyboard at power-on restores the default CMOS
+	  options: the chipset calls cmos_option_defaults_key() early in
+	  romstage; it makes the option checksum invalid, beeps and resets,
+	  and the bootblock of the next start loads cmos.default.
+
 config PC_CMOS_BASE_PORT_BANK0
 	hex
 	default 0x70

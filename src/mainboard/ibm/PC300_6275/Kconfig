@@ -15,6 +15,8 @@ config BOARD_SPECIFIC_OPTIONS
 	select CMOS_OPTION_FAILSAFE if USE_OPTION_TABLE
 	# SeaBIOS clears the start counter when its boot menu prompt shows
 	select CMOS_OPTION_FAILSAFE_PAYLOAD if USE_OPTION_TABLE && PAYLOAD_SEABIOS
+	# F3 held at power-on: CMOS options back to defaults
+	select CMOS_OPTION_DEFAULTS_KEY if USE_OPTION_TABLE
 	select BOARD_ROMSIZE_KB_256
 	select HAVE_ACPI_TABLES
 	select SMBIOS_LEGACY_ENTRY_POINT
