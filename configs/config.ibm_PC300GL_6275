@@ -5,7 +5,7 @@ CONFIG_PAYLOAD_SEABIOS=y
 # SeaBIOS fork, branch coreboot-retro (CMOS setup menu, PnP BIOS nodes,
 # PIIX4 IDE timings, floppy/CD/keyboard fixes, start counter).
 CONFIG_SEABIOS_REVISION=y
-CONFIG_SEABIOS_REVISION_ID="1518f6d3830cbff592adcf08359eb07a5f95fb56"
+CONFIG_SEABIOS_REVISION_ID="2d09829b01f27c632e224c957a05bcd39f154d33"
 CONFIG_SEABIOS_REPOSITORY="https://github.com/cclecle/seabios.git"
 # coreboot runs the VGA BIOS image in CBFS (the onboard S3); set here
 # because adding an image would otherwise turn graphics init off. The ROM

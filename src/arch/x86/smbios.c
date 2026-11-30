@@ -26,7 +26,7 @@ static int smbios_cpu_vendor(u8 *start)
  * Intel family 6 processors before the Pentium M have no brand string:
  * name them from the brand index (Coppermine and later) or the model.
  */
-static const char *intel_p6_name(void)
+const char *intel_p6_name(void)
 {
 	static const char *const brands[] = {
 		[1] = "Intel(R) Celeron(R) processor",

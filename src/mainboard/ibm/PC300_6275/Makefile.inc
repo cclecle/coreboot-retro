@@ -4,6 +4,7 @@ bootblock-y += bootblock.c
 
 ramstage-y += mainboard.c
 ramstage-y += devices.c
+ramstage-y += bootsummary.c
 
 # SeaBIOS runtime settings:
 # - floppy0: drive type from CBFS, not CMOS (4 = 1.44 MB 3.5")

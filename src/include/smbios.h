@@ -62,6 +62,9 @@ int smbios_write_type43(unsigned long *current, int *handle, const u32 vendor_id
 struct device;
 int get_smbios_data(struct device *dev, int *handle, unsigned long *current);
 
+/* Intel P6 (family 6, before the Pentium M) name without a brand string. */
+const char *intel_p6_name(void);
+
 const char *smbios_system_manufacturer(void);
 const char *smbios_system_product_name(void);
 const char *smbios_system_serial_number(void);
