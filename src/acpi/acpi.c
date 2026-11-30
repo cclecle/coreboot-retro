@@ -142,6 +142,16 @@ static void acpi_create_madt(acpi_header_t *header, void *unused)
 	if (CONFIG(ACPI_CUSTOM_MADT))
 		current = acpi_fill_madt(current);
 
+	/*
+	 * A MADT that lists no interrupt controller or processor (old
+	 * uniprocessor boards without IOAPIC) is left out: OS tools of the
+	 * time size their processor lists from it.
+	 */
+	if (current == (unsigned long)madt + sizeof(acpi_madt_t)) {
+		header->length = 0;
+		return;
+	}
+
 	/* (Re)calculate length . */
 	header->length = current - (unsigned long)madt;
 }
@@ -160,12 +170,14 @@ static void acpi_create_mcfg(acpi_header_t *header, void *unused)
 	acpi_mcfg_t *mcfg = (acpi_mcfg_t *)header;
 	unsigned long current = (unsigned long)mcfg + sizeof(acpi_mcfg_t);
 
+	/* No ECAM (pre-PCI Express chipsets): an MCFG without entries is left out. */
+	if (!CONFIG(ECAM_MMCONF_SUPPORT))
+		return;
 
 	if (acpi_fill_header(header, "MCFG", MCFG, sizeof(acpi_mcfg_t)) != CB_SUCCESS)
 		return;
 
-	if (CONFIG(ECAM_MMCONF_SUPPORT))
-		current = acpi_fill_mcfg(current);
+	current = acpi_fill_mcfg(current);
 
 	/* (Re)calculate length */
 	header->length = current - (unsigned long)mcfg;

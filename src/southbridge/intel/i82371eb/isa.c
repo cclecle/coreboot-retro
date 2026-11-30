@@ -118,7 +118,7 @@ static const struct device_operations isa_ops = {
 	.set_resources		= pci_dev_set_resources,
 	.enable_resources	= pci_dev_enable_resources,
 #if CONFIG(HAVE_ACPI_TABLES)
-	.write_acpi_tables	= acpi_write_hpet,
+	/* No HPET table: the PIIX4 has no HPET. */
 	.acpi_fill_ssdt		= generate_cpu_entries,
 #endif
 	.init			= isa_init,
