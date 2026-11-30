@@ -715,6 +715,12 @@ __weak u8 pci_latency_timer(void)
 	return 0x40;
 }
 
+/* CPU cache line size in bytes, for the PCI Cache Line Size registers. */
+__weak unsigned int pci_cache_line_size(void)
+{
+	return 64;
+}
+
 void pci_dev_set_resources(struct device *dev)
 {
 	struct resource *res;
@@ -742,8 +748,8 @@ void pci_dev_set_resources(struct device *dev)
 	if (line)
 		pci_write_config8(dev, PCI_INTERRUPT_LINE, 0);
 
-	/* Set the cache line size, so far 64 bytes is good for everyone. */
-	pci_write_config8(dev, PCI_CACHE_LINE_SIZE, 64 >> 2);
+	/* Set the cache line size of the CPU (64 bytes unless it says otherwise). */
+	pci_write_config8(dev, PCI_CACHE_LINE_SIZE, pci_cache_line_size() >> 2);
 }
 
 void pci_dev_enable_resources(struct device *dev)

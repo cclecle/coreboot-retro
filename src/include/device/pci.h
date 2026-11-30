@@ -79,6 +79,8 @@ void pci_bus_read_resources(struct device *dev);
 void pci_dev_set_resources(struct device *dev);
 /* Latency timer pci_dev_set_resources() programs; default 0x40, board override. */
 u8 pci_latency_timer(void);
+/* CPU cache line size in bytes for PCI_CACHE_LINE_SIZE; default 64, CPU override. */
+unsigned int pci_cache_line_size(void);
 void pci_dev_enable_resources(struct device *dev);
 void pci_bus_enable_resources(struct device *dev);
 void pci_bus_reset(struct bus *bus);

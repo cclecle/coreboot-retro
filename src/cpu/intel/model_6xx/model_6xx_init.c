@@ -8,6 +8,17 @@
 #include <cpu/x86/cache.h>
 #include <cpu/intel/l2_cache.h>
 #include <cpu/x86/name.h>
+#include <device/pci.h>
+
+/*
+ * P6 processors (Pentium Pro, Pentium II and III, Celeron) have 32-byte
+ * cache lines: the PCI Cache Line Size registers say so (instead of the
+ * 64 bytes of later processors), as the BIOSes of these boards did.
+ */
+unsigned int pci_cache_line_size(void)
+{
+	return 32;
+}
 
 static void model_6xx_init(struct device *dev)
 {
