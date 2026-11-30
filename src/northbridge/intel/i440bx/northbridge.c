@@ -27,12 +27,35 @@ static const struct pci_driver northbridge_driver __pci_driver = {
 	.device = 0x7190,
 };
 
+/*
+ * With VGA forwarding on (BCTRL[3], set_vga_bridge_bits() runs before the
+ * allocator), the AGP bridge takes every I/O address whose A[9:0] are in
+ * 3B0h-3BBh or 3C0h-3DFh: A[15:10] are not decoded (datasheet 3.4.21,
+ * 4.2.1). Keep I/O allocations off these aliases (the allocator itself
+ * only keeps 3B0h-3DFh free), or a PCI device there is unreachable: the
+ * PIIX4 USB controller at FFC0h with the onboard VGA of an IBM 300GL.
+ */
+static void reserve_agp_vga_io_aliases(struct device *dev)
+{
+	const struct device *agp = pcidev_on_root(1, 0);
+	unsigned int n;
+
+	if (!agp || !agp->enabled || !agp->link_list ||
+	    !(agp->link_list->bridge_ctrl & PCI_BRIDGE_CTL_VGA))
+		return;
+
+	for (n = 1; n < 64; n++)
+		fixed_io_range_reserved(dev, 0x1000 + n, n * 0x400 + 0x3b0, 0x30);
+	printk(BIOS_DEBUG, "AGP VGA: I/O aliases of 3B0h-3DFh reserved\n");
+}
+
 static void i440bx_domain_read_resources(struct device *dev)
 {
 	struct device *mc_dev;
 	uint32_t pci_tolm;
 
 	pci_domain_read_resources(dev);
+	reserve_agp_vga_io_aliases(dev);
 
 	pci_tolm = find_pci_tolm(dev->link_list);
 	mc_dev = dev->link_list->children;
@@ -54,7 +77,7 @@ static void i440bx_domain_read_resources(struct device *dev)
 		/* Compute the top of low memory. */
 		tolmk = pci_tolm / 1024;
 
-		printk(BIOS_DEBUG, "Top of Low Memory: %ld bytes \n", tolmk);
+		printk(BIOS_DEBUG, "Top of Low Memory: %ld KiB\n", tolmk);
 
 		if (tolmk >= tomk) {
 			/* The PCI hole does not overlap the memory. */
@@ -64,7 +87,21 @@ static void i440bx_domain_read_resources(struct device *dev)
 		/* Report the memory regions. */
 		idx = 10;
 		ram_range(dev, idx++, 0, 0xa0000);
-		ram_from_to(dev, idx++, 0xc0000, tolmk * KiB);
+
+		/*
+		 * FDHC (68h) 15-16 MB hole, set by raminit: host cycles there
+		 * go to PCI/ISA and the DRAM behind it is not remapped
+		 * (datasheet 3.3.19), so it is no RAM.
+		 */
+		if ((pci_read_config8(mc_dev, FDHC) & 0xc0) == 0x80 &&
+		    tolmk > 15 * KiB) {
+			printk(BIOS_DEBUG, "Memory hole at 15-16 MB\n");
+			ram_from_to(dev, idx++, 0xc0000, 15 * MiB);
+			if (tolmk > 16 * KiB)
+				ram_from_to(dev, idx++, 16 * MiB, tolmk * KiB);
+		} else {
+			ram_from_to(dev, idx++, 0xc0000, tolmk * KiB);
+		}
 	}
 }
 

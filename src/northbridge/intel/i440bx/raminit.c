@@ -9,6 +9,7 @@
 #include <device/smbus_host.h>
 #include <console/console.h>
 #include <commonlib/console/post_codes.h>
+#include <option.h>
 #include <timestamp.h>
 #include "i440bx.h"
 #include "raminit.h"
@@ -369,11 +370,16 @@ static void do_ram_command(u32 command)
 	if (command == RAM_COMMAND_NORMAL)
 		return;
 
+	/*
+	 * The mode register gets the CAS# latency the controller uses
+	 * (SDRAMC[2], datasheet 3.3.24: MAx4 = CL bit), so both agree.
+	 */
+	caslatency = (reg16 & (1 << 2)) ? 2 : 3;
+
 	/* Send the RAM command to each row of memory. */
 	dimm_start = 0;
 	for (i = 0; i < (DIMM_SOCKETS * 2); i++) {
 		addr_offset = 0;
-		caslatency = 3; /* TODO: Dynamically get CAS latency later. */
 		if (command == RAM_COMMAND_MRS) {
 			/*
 			 * MAA[12:11,9:0] must be inverted when sent to DIMM
@@ -622,8 +628,17 @@ static void spd_enable_refresh(void)
 {
 	int i, value;
 	uint8_t reg;
+	/* CMOS refresh_rate: 0 = from SPD, 1-5 = DRAMC[2:0] (3.3.15) */
+	const unsigned int drr = get_uint_option("refresh_rate", 0);
 
 	reg = pci_read_config8(NB, DRAMC);
+
+	if (drr >= 1 && drr <= 5) {
+		reg = (reg & 0xf8) | drr;
+		pci_write_config8(NB, DRAMC, reg);
+		PRINT_DEBUG("    Enabling refresh (DRAMC = 0x%02x) from CMOS\n", reg);
+		return;
+	}
 
 	for (i = 0; i < DIMM_SOCKETS; i++) {
 		value = smbus_read_byte(DIMM0 + i, SPD_REFRESH);
@@ -946,6 +961,47 @@ static void set_dram_row_attributes(void)
 	PRINT_DEBUG("%s has been set to 0x%02x\n", "DRAMC", value);
 }
 
+/*
+ * CMOS options (mainboard cmos.layout). Value 0 of each option is what
+ * raminit programmed before the options existed, and the fallback when the
+ * options are unavailable. Called before the mode register set, so the
+ * DIMMs get the CAS# latency programmed here (see do_ram_command()).
+ */
+static void sdram_set_options(void)
+{
+	/* SDRAMC[3:0] (3.3.24): LCT, CL, SRCD, SRP; 0 = 4/3/3/3 clocks. */
+	const unsigned int lct = get_uint_option("leadoff_timing", 0) & 1;
+	const unsigned int cl = get_uint_option("cas_latency", 0) & 1;
+	const unsigned int srcd = get_uint_option("ras_to_cas", 0) & 1;
+	const unsigned int srp = get_uint_option("ras_precharge", 0) & 1;
+	/* PGPOL[3:0] (3.3.25): DRAM Idle Timer, 1xxx = infinite. */
+	const unsigned int dit = get_uint_option("sdram_idle_timer", 0) & 0xf;
+	/*
+	 * FDHC[7:6] (3.3.19): 10 = 15-16 MB hole, not remapped. Only above
+	 * 16 MB of RAM: CBMEM sits at the top of RAM, which must not be
+	 * in the hole.
+	 */
+	const unsigned int hole = (get_uint_option("memory_hole", 0) & 1) &&
+				  pci_read_config8(NB, DRB7) > 16 / 8;
+	/* NBXCFG[3] (3.3.14): USWC write post during I/O bridge access. */
+	const unsigned int uswc_off = get_uint_option("uswc_write_post", 0) & 1;
+	u16 reg16;
+
+	reg16 = pci_read_config16(NB, SDRAMC) & ~0x000f;
+	reg16 |= lct << 3 | cl << 2 | srcd << 1 | srp;
+	pci_write_config16(NB, SDRAMC, reg16);
+
+	pci_update_config8(NB, PGPOL, 0xf0, dit);
+	pci_write_config8(NB, FDHC, hole ? 0x80 : 0x00);
+	if (uswc_off)
+		pci_and_config8(NB, NBXCFG, ~(1 << 3));
+
+	printk(BIOS_DEBUG, "SDRAM: CL %u, RAS-CAS %u, RAS precharge %u, "
+	       "leadoff %u CS#, SDRAMC 0x%04x, PGPOL[3:0] 0x%x, hole %s\n",
+	       cl ? 2 : 3, srcd ? 2 : 3, srp ? 2 : 3, lct ? 3 : 4, reg16, dit,
+	       hole ? "15-16 MB" : "none");
+}
+
 static void sdram_enable(void)
 {
 	int i;
@@ -1002,6 +1058,8 @@ void sdram_initialize(int s3resume)
 	sdram_set_registers();
 	/* Set up DRAM row boundary registers and other attributes. */
 	set_dram_row_attributes();
+	/* Timings, idle timer, memory hole from the CMOS options. */
+	sdram_set_options();
 	/* Set up DRAM buffer strength. */
 	set_dram_buffer_strength();
 	sdram_enable();

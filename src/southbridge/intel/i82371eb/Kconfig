@@ -8,3 +8,17 @@ config SOUTHBRIDGE_INTEL_I82371EB
 	select SOUTHBRIDGE_INTEL_COMMON_RESET
 	select BOOT_DEVICE_NOT_SPI_FLASH
 	bool
+
+config SOUTHBRIDGE_INTEL_I82371EB_PMBASE
+	hex
+	default 0xe400
+	depends on SOUTHBRIDGE_INTEL_I82371EB
+	help
+	  I/O base of the PIIX4 power management block (64 bytes).
+
+config SOUTHBRIDGE_INTEL_I82371EB_SMBUS_BASE
+	hex
+	default 0x0f00
+	depends on SOUTHBRIDGE_INTEL_I82371EB
+	help
+	  I/O base of the PIIX4 SMBus controller (16 bytes).
